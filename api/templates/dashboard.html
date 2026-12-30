@@ -414,8 +414,9 @@ async function dash(){
 }
 
 function listPage(title,cols,rows,emptyMsg){
-  return pageHeader(title)
-    +'<div class="search-wrap"><i class="fas fa-magnifying-glass"></i><input class="search-input" placeholder="Search '+title.toLowerCase()+'..." oninput="filterTable(this.value)"></div>'
+  return '<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
+    +'<div style="display:flex;gap:8px;margin-bottom:12px"><div class="search-wrap" style="flex:1;margin-bottom:0"><i class="fas fa-magnifying-glass"></i><input class="search-input" placeholder="Search '+title.toLowerCase()+'..." oninput="filterTable(this.value)"></div>'
+    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>'}[title]||'')+'</div>'
     +'<div class="card" style="padding:0;overflow:hidden"><div class="table-wrapper"><table><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody id="tbody">'
     +(rows||'<tr><td colspan="'+cols.length+'"><div class="empty"><i class="fas fa-inbox"></i>'+emptyMsg+'</div></td></tr>')
     +'</tbody></table></div></div>';
@@ -482,7 +483,7 @@ async function files(){
 }
 
 async function aid(){
-  document.getElementById('main-content').innerHTML=pageHeader('AI Diagnostics')
+  document.getElementById('main-content').innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
     +'<div class="card" style="max-width:520px"><div class="card-title">Fault Code Analyzer</div>'
     +'<div class="form-group"><label>OBD-II Code</label><input id="ac" placeholder="e.g. P0300" maxlength="5" style="text-transform:uppercase"></div>'
     +'<div class="form-group"><label>Vehicle</label><input id="av" placeholder="e.g. Toyota Hilux"></div>'
@@ -502,12 +503,12 @@ async function runAI(){
 async function notif(){
   var list=L(await api('/notifications/'));
   var body=list.length?list.map(function(n){return '<div style="padding:12px 0;border-bottom:1px solid var(--border);opacity:'+(n.is_read?.55:1)+'"><strong style="font-size:13.5px">'+(n.title||'Notification')+'</strong><div style="font-size:12px;color:var(--text2);margin-top:3px">'+(n.message||'')+'</div></div>';}).join(''):'<div class="empty"><i class="fas fa-bell-slash"></i>No notifications</div>';
-  document.getElementById('main-content').innerHTML=pageHeader('Notifications')+'<div class="card">'+body+'</div>';
+  document.getElementById('main-content').innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'+'<div class="card">'+body+'</div>';
 }
 
 async function rpt(){
   var m=document.getElementById('main-content');
-  m.innerHTML=pageHeader('Reports')+'<div class="loading"><div class="spinner"></div>Loading reports...</div>';
+  m.innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'+'<div class="loading"><div class="spinner"></div>Loading reports...</div>';
   try{
     var o=await api('/work-orders/'),p=await api('/payments/');
     var wo=L(o),pa=L(p);
@@ -517,7 +518,7 @@ async function rpt(){
     var st={},mt={};
     wo.forEach(function(w){var s=w.status||'Unknown';st[s]=(st[s]||0)+1;});
     pa.forEach(function(p){var k=p.payment_method||'Other';mt[k]=(mt[k]||0)+(parseFloat(p.amount)||0);});
-    m.innerHTML=pageHeader('Reports')
+    m.innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
       +'<div class="kpi-grid">'
       +'<div class="kpi-card"><div class="kpi-label">Total Revenue</div><div class="kpi-value">MWK '+rev.toLocaleString()+'</div></div>'
       +'<div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value">'+comp+'</div></div>'
@@ -529,12 +530,12 @@ async function rpt(){
       if(Object.keys(mt).length)new Chart(document.getElementById('r1'),{type:'bar',data:{labels:Object.keys(mt),datasets:[{data:Object.values(mt),backgroundColor:['#3b82f6','#22c55e','#f59e0b','#a855f7'],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b98ab'},grid:{display:false}},y:{ticks:{color:'#8b98ab'},grid:{color:'rgba(255,255,255,.06)'}}}}});
       if(Object.keys(st).length)new Chart(document.getElementById('r2'),{type:'doughnut',data:{labels:Object.keys(st),datasets:[{data:Object.values(st),backgroundColor:['#3b82f6','#f59e0b','#22c55e','#ef4444','#8b5cf6']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#d9d9d9',padding:10}}}}});
     },300);
-  }catch(e){m.innerHTML=pageHeader('Reports')+'<div class="card"><div class="empty"><i class="fas fa-chart-simple"></i>No data yet</div></div>';}
+  }catch(e){m.innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'+'<div class="card"><div class="empty"><i class="fas fa-chart-simple"></i>No data yet</div></div>';}
 }
 
 function sett(){
   var d={};try{d=JSON.parse(localStorage.getItem('user')||'{}');}catch(e){}
-  document.getElementById('main-content').innerHTML=pageHeader('Settings')
+  document.getElementById('main-content').innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
     +'<div class="card" style="max-width:440px">'
     +'<div class="card-title">Account</div>'
     +'<div style="display:flex;flex-direction:column;gap:10px;font-size:13px">'
