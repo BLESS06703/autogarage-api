@@ -34,7 +34,9 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 .topbar-left{display:flex;align-items:center;gap:12px}
 .hamburger{display:none;background:var(--surface);border:1px solid var(--border);color:var(--text);width:40px;height:40px;border-radius:10px;font-size:16px;cursor:pointer;align-items:center;justify-content:center}
 .page-title{font-size:20px;font-weight:800;letter-spacing:-.4px}
-.page-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.page-sub{font-size:12px;color:var(--text2);margin-top:2px;display:flex;align-items:center;gap:6px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .user-chip{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--border);padding:6px 12px 6px 7px;border-radius:999px}
 .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}
 .user-meta{line-height:1.15}
@@ -165,7 +167,7 @@ tr.selected{background:rgba(59,130,246,.12)}
       <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
       <div>
         <div class="page-title" id="topTitle">Dashboard</div>
-        <div class="page-sub" id="topSub">AutoGarage Pro · garage management</div>
+        <div class="page-sub" id="topSub"><span class="live-dot"></span><span id="liveText">Auto-sync active</span></div>
       </div>
     </div>
     <div class="user-chip">
@@ -566,6 +568,44 @@ document.addEventListener('click',function(e){
     document.getElementById('fabMenu').classList.remove('open');
   }
   if(e.target.id==='sidebar'||e.target.closest('.sidebar')||!document.getElementById('sidebar').classList.contains('open')){}
+});
+
+var _refreshing=false;
+function silentRefresh(){
+  if(!token||_refreshing)return;
+  if(document.querySelector('.modal-overlay'))return; // don't interrupt modal
+  if(document.getElementById('actionBar').style.display==='flex')return; // don't clear row selection
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return; // don't interrupt typing
+  _refreshing=true;
+  var sec=curSection||'dashboard';
+  var m=document.getElementById('main-content');
+  // Only refresh if user is actually at top (not scrolled deep in table)
+  if(window.scrollY>120){_refreshing=false;return;}
+  loadSectionSilent(sec).finally(function(){_refreshing=false;});
+}
+
+async function loadSectionSilent(s){
+  try{
+    if(s==='dashboard')await dash();
+    else if(s==='customers')await cust();
+    else if(s==='vehicles')await veh();
+    else if(s==='appointments')await appt();
+    else if(s==='workorders')await wo();
+    else if(s==='mechanics')await mech();
+    else if(s==='inventory')await inv();
+    else if(s==='invoices')await invc();
+    else if(s==='payments')await pay();
+    else if(s==='reports')await rpt();
+    else if(s==='files')await files();
+    else if(s==='notifications')await notif();
+  }catch(e){}
+}
+
+setInterval(silentRefresh,30000);
+
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden&&token){silentRefresh();}
 });
 
 if(token)loadSection('dashboard');
