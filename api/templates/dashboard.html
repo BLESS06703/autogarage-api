@@ -251,7 +251,8 @@ var TYPE_MAP={
   inventory:{endpoint:'inventory',section:'inventory',fields:[['part_name','Part Name'],['quantity','Quantity','number'],['min_threshold','Min Threshold','number'],['unit_price','Unit Price','number']]},
   workorder:{endpoint:'work-orders',section:'workorders',fields:[['issue_description','Issue'],['status','Status'],['cost_estimate','Cost Estimate','number']]},
   payment:{endpoint:'payments',section:'payments',fields:[['transaction_ref','Transaction Ref'],['amount','Amount','number'],['payment_method','Payment Method']]},
-  invoice:{endpoint:'invoices',section:'invoices',fields:[['status','Status'],['total_amount','Total Amount','number'],['notes','Notes']]}
+  invoice:{endpoint:'invoices',section:'invoices',fields:[['status','Status'],['total_amount','Total Amount','number'],['notes','Notes']]},
+  appointment:{endpoint:'appointments',section:'appointments',fields:[['date','Date'],['time','Time'],['reason','Reason']]}
 };
 
 var selType='',selId=null,selRow=null,curSection='dashboard';
@@ -259,7 +260,7 @@ var selType='',selId=null,selRow=null,curSection='dashboard';
 function selectRow(type,id,row){
   if(selRow)selRow.classList.remove('selected');
   selRow=row;selType=type;selId=id;row.classList.add('selected');
-  var nice={workorder:'Work Order',customer:'Customer',vehicle:'Vehicle',inventory:'Item',payment:'Payment',invoice:'Invoice'};
+  var nice={workorder:'Work Order',customer:'Customer',vehicle:'Vehicle',inventory:'Item',payment:'Payment',invoice:'Invoice',appointment:'Appointment'};
   document.getElementById('actionLabel').textContent=(nice[type]||type)+' #'+id;
   document.getElementById('actionBar').style.display='flex';
 }
@@ -341,6 +342,8 @@ function openForm(type){
     inventory:{title:'Add Inventory',fields:'<div class="form-group"><label>Part Name *</label><input id="cfPart"></div><div class="form-group"><label>Quantity</label><input id="cfQty" type="number" value="1"></div><div class="form-group"><label>Min Threshold</label><input id="cfMin" type="number" value="5"></div><div class="form-group"><label>Unit Price (MWK)</label><input id="cfPrice" type="number" value="0"></div>',create:function(){var n=document.getElementById('cfPart').value.trim();if(!n){toast('Part name required',false);return;}api('/inventory/','POST',{part_name:n,quantity:parseInt(document.getElementById('cfQty').value)||1,min_threshold:parseInt(document.getElementById('cfMin').value)||5,unit_price:parseFloat(document.getElementById('cfPrice').value)||0}).then(function(){closeModal();toast('Inventory added',true);goSection('inventory');}).catch(function(e){toast(e.message,false);});}},
     workorder:{title:'New Work Order',fields:'<div class="form-group"><label>Vehicle Plate *</label><input id="cfPlateWO"></div><div class="form-group"><label>Customer Name *</label><input id="cfCustName"></div><div class="form-group"><label>Customer Phone *</label><input id="cfCustPhone"></div><div class="form-group"><label>Issue *</label><textarea id="cfIssue"></textarea></div><div class="form-group"><label>Cost (MWK)</label><input id="cfCost" type="number" value="0"></div>',create:function(){var pl=document.getElementById('cfPlateWO').value.trim(),cn=document.getElementById('cfCustName').value.trim(),cp=document.getElementById('cfCustPhone').value.trim(),iss=document.getElementById('cfIssue').value.trim();if(!pl||!cn||!cp||!iss){toast('All fields required',false);return;}api('/quick-workorder/','POST',{plate:pl,customer_name:cn,customer_phone:cp,issue_description:iss,cost_estimate:parseFloat(document.getElementById('cfCost').value)||0}).then(function(){closeModal();toast('Work order created',true);goSection('workorders');}).catch(function(e){toast(e.message,false);});}},
     payment:{title:'Record Payment',fields:'<div class="form-group"><label>Work Order *</label><select id="cfWoId"><option value="">Loading work orders...</option></select></div><div class="form-group"><label>Amount (MWK) *</label><input id="cfPayAmt" type="number" value="0"></div><div class="form-group"><label>Payment Method *</label><select id="cfPayMethod"><option value="Cash">Cash</option><option value="Mobile Money">Mobile Money</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option></select></div><div class="form-group"><label>Transaction Ref *</label><input id="cfPayRef"></div>',create:function(){var wo=document.getElementById('cfWoId').value,amt=parseFloat(document.getElementById('cfPayAmt').value)||0,meth=document.getElementById('cfPayMethod').value,ref=document.getElementById('cfPayRef').value.trim();if(!wo||!amt||!ref){toast('Work Order, Amount and Ref are required',false);return;}api('/payments/','POST',{work_order:parseInt(wo),amount:amt,payment_method:meth,transaction_ref:ref}).then(function(){closeModal();toast('Payment recorded',true);goSection('payments');}).catch(function(e){toast(e.message,false);});}}
+  ,
+    appointment:{title:'Book Appointment',fields:'<div class="form-group"><label>Customer *</label><select id="cfApptCust"><option value="">Loading customers...</option></select></div><div class="form-group"><label>Date *</label><input id="cfApptDate" type="date"></div><div class="form-group"><label>Time *</label><input id="cfApptTime" type="time"></div><div class="form-group"><label>Reason</label><textarea id="cfApptReason" rows="2" placeholder="Service, diagnosis, etc."></textarea></div>',create:function(){var cid=document.getElementById('cfApptCust').value,d=document.getElementById('cfApptDate').value,t=document.getElementById('cfApptTime').value,r=document.getElementById('cfApptReason').value.trim();if(!cid||!d||!t){toast('Customer, date and time are required',false);return;}api('/appointments/','POST',{customer:parseInt(cid),date:d,time:t,reason:r}).then(function(){closeModal();toast('Appointment booked',true);goSection('appointments');}).catch(function(e){toast(e.message,false);});}}
   };
   var f=forms[type];if(!f)return;
   var ov=document.createElement('div');ov.className='modal-overlay';
@@ -362,6 +365,15 @@ function openForm(type){
       if(!sel)return;
       if(!list.length){sel.innerHTML='<option value="">No work orders — create one first</option>';return;}
       sel.innerHTML=list.map(function(w){return '<option value="'+w.id+'">'+(w.srn||'BG-'+w.id)+' — '+(w.vehicle_info||w.vehicle||'Vehicle')+'</option>';}).join('');
+    }).catch(function(){});
+  }
+  if(type==='appointment'){
+    api('/customers/').then(function(res){
+      var list=L(res);
+      var sel=document.getElementById('cfApptCust');
+      if(!sel)return;
+      if(!list.length){sel.innerHTML='<option value="">No customers — register one first</option>';return;}
+      sel.innerHTML=list.map(function(c){return '<option value="'+c.id+'">'+(c.full_name||'Customer')+' — '+(c.phone||'')+'</option>';}).join('');
     }).catch(function(){});
   }
   document.getElementById('modalCreateBtn').addEventListener('click',function(){this.disabled=true;f.create();});
@@ -428,7 +440,7 @@ async function dash(){
 function listPage(title,cols,rows,emptyMsg){
   return '<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
     +'<div style="display:flex;gap:8px;margin-bottom:12px"><div class="search-wrap" style="flex:1;margin-bottom:0"><i class="fas fa-magnifying-glass"></i><input class="search-input" placeholder="Search '+title.toLowerCase()+'..." oninput="filterTable(this.value)"></div>'
-    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>',Payments:'<button class="btn btn-primary" onclick="openForm(\'payment\')"><i class="fas fa-plus"></i></button>'}[title]||'')+'</div>'
+    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>',Payments:'<button class="btn btn-primary" onclick="openForm(\'payment\')"><i class="fas fa-plus"></i></button>',Appointments:'<button class="btn btn-primary" onclick="openForm(\'appointment\')"><i class="fas fa-plus"></i></button>'}[title]||'')+'</div>'
     +'<div class="card" style="padding:0;overflow:hidden"><div class="table-wrapper"><table><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody id="tbody">'
     +(rows||'<tr><td colspan="'+cols.length+'"><div class="empty"><i class="fas fa-inbox"></i>'+emptyMsg+'</div></td></tr>')
     +'</tbody></table></div></div>';
@@ -454,7 +466,7 @@ async function veh(){
 
 async function appt(){
   var list=L(await api('/appointments/'));
-  var rows=list.map(function(a){return '<tr><td>'+((a.customer_name)||('Customer #'+(a.customer||'—')))+'</td><td>'+(a.date||'—')+'</td><td>'+(a.time||'—')+'</td><td>'+(a.reason||'—')+'</td></tr>';}).join('');
+  var rows=list.map(function(a){var cname=a.customer_name||('Customer #'+(a.customer||'—'));return '<tr onclick="selectRow(\'appointment\','+a.id+',this)"><td><strong>'+cname+'</strong></td><td>'+(a.date||'—')+'</td><td>'+(a.time||'—')+'</td><td>'+(a.reason||'—')+'</td></tr>';}).join('');
   document.getElementById('main-content').innerHTML=listPage('Appointments',['Customer','Date','Time','Reason'],rows,'No appointments yet');
 }
 
