@@ -504,7 +504,19 @@ async function inv(){
 
 async function invc(){
   var list=L(await api('/invoices/'));
-  var rows=list.map(function(i){var st=(i.status||'draft');var cls=st==='paid'?'tag-active':(st==='cancelled'?'tag-red':'tag-pending');return '<tr onclick="selectRow(\'invoice\','+i.id+',this)"><td><strong>'+(i.invoice_number||'INV-'+i.id)+'</strong></td><td>'+(i.customer_name||'—')+'</td><td style="color:var(--green);font-weight:600">MWK '+parseFloat(i.total_amount||0).toLocaleString()+'</td><td><span class="tag '+cls+'">'+st+'</span></td></tr>';}).join('');
+  var custMap={};
+  if(list.some(function(i){return !i.customer_name;})){
+    try{
+      var cs=L(await api('/customers/'));
+      cs.forEach(function(c){custMap[c.id]=c.full_name||('Customer #'+c.id);});
+    }catch(e){}
+  }
+  var rows=list.map(function(i){
+    var st=(i.status||'draft');
+    var cls=st==='paid'?'tag-active':(st==='cancelled'?'tag-red':'tag-pending');
+    var cname=i.customer_name||custMap[i.customer]||('Customer #'+(i.customer||'—'));
+    return '<tr onclick="selectRow(\'invoice\','+i.id+',this)"><td><strong>'+(i.invoice_number||'INV-'+i.id)+'</strong></td><td>'+cname+'</td><td style="color:var(--green);font-weight:600">MWK '+parseFloat(i.total_amount||0).toLocaleString()+'</td><td><span class="tag '+cls+'">'+st+'</span></td></tr>';
+  }).join('');
   document.getElementById('main-content').innerHTML=listPage('Invoices',['Invoice #','Customer','Total','Status'],rows,'No invoices yet');
 }
 
