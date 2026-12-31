@@ -398,15 +398,18 @@ def list_files(request):
     if not garage:
         return Response({'error': 'No garage'}, status=403)
     
-    files = GarageFile.objects.filter(garage=garage).order_by('-uploaded_at')[:50]
-    return Response([{
-        'id': f.id,
-        'filename': f.filename,
-        'file_type': f.file_type,
-        'size': f.size,
-        'uploaded_at': f.uploaded_at.strftime('%Y-%m-%d %H:%M'),
-        'uploaded_by': f.uploaded_by.username if f.uploaded_by else None
-    } for f in files])
+    try:
+        files = GarageFile.objects.filter(garage=garage).order_by('-uploaded_at')[:50]
+        return Response([{
+            'id': f.id,
+            'filename': f.filename,
+            'file_type': f.file_type,
+            'size': f.size,
+            'uploaded_at': f.uploaded_at.strftime('%Y-%m-%d %H:%M'),
+            'uploaded_by': f.uploaded_by.username if f.uploaded_by else None
+        } for f in files])
+    except Exception:
+        return Response([])
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
