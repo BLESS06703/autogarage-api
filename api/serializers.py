@@ -118,10 +118,20 @@ class DiagnosticRecordSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class InvoiceSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source='customer.full_name', read_only=True)
+    work_order_srn = serializers.CharField(source='work_order.srn', read_only=True)
+    vehicle_info = serializers.SerializerMethodField()
+
     class Meta:
         model = Invoice
         fields = '__all__'
         read_only_fields = ['garage', 'invoice_number']
+
+    def get_vehicle_info(self, obj):
+        v = getattr(obj.work_order, 'vehicle', None)
+        if v:
+            return f"{v.make} {v.model_name} - {v.plate}"
+        return "" 
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
