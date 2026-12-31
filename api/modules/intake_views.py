@@ -422,27 +422,6 @@ def list_files(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def list_files(request):
-    """List files for the garage"""
-    garage = get_user_garage(request.user)
-    if not garage:
-        return Response({'error': 'No garage'}, status=403)
-    
-    try:
-        files = GarageFile.objects.filter(garage=garage).order_by('-uploaded_at')[:50]
-        return Response([{
-            'id': f.id,
-            'filename': f.filename,
-            'file_type': f.file_type,
-            'size': f.size,
-            'uploaded_at': f.uploaded_at.strftime('%Y-%m-%d %H:%M'),
-            'uploaded_by': f.uploaded_by.username if f.uploaded_by else None
-        } for f in files])
-    except Exception:
-        return Response([])
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
 def get_cart(request):
     garage = get_user_garage(request.user)
     if not garage: return Response({'error': 'No garage'}, status=403)
