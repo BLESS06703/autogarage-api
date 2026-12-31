@@ -268,7 +268,8 @@ var TYPE_MAP={
   payment:{endpoint:'payments',section:'payments',fields:[['transaction_ref','Transaction Ref'],['amount','Amount','number'],['payment_method','Payment Method']]},
   invoice:{endpoint:'invoices',section:'invoices',fields:[['status','Status'],['total_amount','Total Amount','number'],['notes','Notes']]},
   appointment:{endpoint:'appointments',section:'appointments',fields:[['date','Date'],['time','Time'],['reason','Reason']]},
-  files:{endpoint:'files',section:'files',fields:[['filename','File Name']]}
+  files:{endpoint:'files',section:'files',fields:[['filename','File Name']]},
+  staff:{endpoint:'users',section:'users',fields:[['full_name','Full Name'],['role','Role'],['phone','Phone'],['skills','Skills']]}
 };
 
 var selType='',selId=null,selRow=null,curSection='dashboard';
@@ -276,7 +277,7 @@ var selType='',selId=null,selRow=null,curSection='dashboard';
 function selectRow(type,id,row){
   if(selRow)selRow.classList.remove('selected');
   selRow=row;selType=type;selId=id;row.classList.add('selected');
-  var nice={workorder:'Work Order',customer:'Customer',vehicle:'Vehicle',inventory:'Item',payment:'Payment',invoice:'Invoice',appointment:'Appointment',files:'File'};
+  var nice={workorder:'Work Order',customer:'Customer',vehicle:'Vehicle',inventory:'Item',payment:'Payment',invoice:'Invoice',appointment:'Appointment',files:'File',staff:'Staff'};
   document.getElementById('actionLabel').textContent=(nice[type]||type)+' #'+id;
   document.getElementById('actionBar').style.display='flex';
 }
@@ -288,6 +289,7 @@ function hideActionBar(){
 
 function editSelected(){
   if(!selId)return;
+  if(selType==='staff'){openStaffEditModal(selId);return;}
   var t=TYPE_MAP[selType];if(!t)return;
   var ep=t.endpoint+'/'+selId+'/';
   api('/'+ep).then(function(item){
@@ -305,6 +307,10 @@ function openEditModal(type,id,item,fields){
     if(key==='status'&&type==='workorder'){
       html+='<div class="form-group"><label>'+label+'</label><select id="ef_'+key+'">'
         +['Pending','In Progress','Awaiting Parts','Completed','Cancelled'].map(function(s){return '<option'+(val===s?' selected':'')+'>'+s+'</option>';}).join('')
+        +'</select></div>';
+    }else if(key==='role'&&type==='staff'){
+      html+='<div class="form-group"><label>'+label+'</label><select id="ef_'+key+'">'
+        +['owner','admin','manager','mechanic','receptionist'].map(function(s){return '<option value="'+s+'"'+(val===s?' selected':'')+'>'+s+'</option>';}).join('')
         +'</select></div>';
     }else if(key==='status'&&type==='invoice'){
       html+='<div class="form-group"><label>'+label+'</label><select id="ef_'+key+'">'
@@ -645,7 +651,7 @@ async function staff(){
   var list=L(await api('/users/'));
   var rows=list.map(function(u){
     var roleCls=u.role==='owner'?'tag-blue':u.role==='admin'?'tag-active':u.role==='manager'?'tag-pending':'tag-blue';
-    return '<tr><td><strong>'+(u.full_name||u.username)+'</strong><div style="font-size:11px;color:var(--text2)">'+u.username+'</div></td>'
+    return '<tr onclick="selectRow(\'staff\','+u.id+',this)"><td><strong>'+(u.full_name||u.username)+'</strong><div style="font-size:11px;color:var(--text2)">'+u.username+'</div></td>'
       +'<td><span class="tag '+roleCls+'">'+(u.role||'staff')+'</span></td>'
       +'<td><span class="tag '+(u.is_active?'tag-active':'tag-red')+'">'+(u.is_active?'Active':'Inactive')+'</span></td>'
       +'<td style="font-size:12px;color:var(--text2)">'+(u.date_joined||'—')+'</td></tr>';
@@ -673,6 +679,35 @@ function openStaffModal(){
       .then(function(){closeModal();toast('Staff created',true);goSection('users');})
       .catch(function(e){btn.disabled=false;toast(e.message,false);});
   });
+}
+
+async function openStaffEditModal(id){
+  try{
+    var u=await api('/users/'+id+'/');
+    var ov=document.createElement('div');ov.className='modal-overlay';
+    ov.innerHTML='<div class="modal"><div class="modal-title">Edit Staff</div>'
+      +'<div class="form-group"><label>Full Name</label><input id="efFull" value="'+(u.full_name||'').replace(/"/g,'&quot;')+'"></div>'
+      +'<div class="form-group"><label>Role</label><select id="efRole">'
+      +['owner','admin','manager','mechanic','receptionist'].map(function(r){return '<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+r+'</option>';}).join('')
+      +'</select></div>'
+      +'<div class="form-group"><label>Phone</label><input id="efPhone" inputmode="tel" value="'+(u.phone||'').replace(/"/g,'&quot;')+'"></div>'
+      +'<div class="form-group"><label>Skills</label><input id="efSkills" value="'+(u.skills||'').replace(/"/g,'&quot;')+'"></div>'
+      +'<div class="form-group"><label>Status</label><select id="efActive"><option value="true"'+(u.is_active?' selected':'')+'>Active</option><option value="false"'+(!u.is_active?' selected':'')+'>Inactive</option></select></div>'
+      +'<div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="efSave"><i class="fas fa-check"></i>Save</button></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click',function(e){if(e.target===ov)closeModal();});
+    document.getElementById('efSave').addEventListener('click',function(){
+      var btn=this;btn.disabled=true;
+      api('/users/'+id+'/','PATCH',{
+        full_name:document.getElementById('efFull').value.trim(),
+        role:document.getElementById('efRole').value,
+        phone:document.getElementById('efPhone').value.trim(),
+        skills:document.getElementById('efSkills').value.trim(),
+        is_active:document.getElementById('efActive').value==='true'
+      }).then(function(){closeModal();hideActionBar();toast('Staff updated',true);goSection('users');})
+        .catch(function(e){btn.disabled=false;toast(e.message,false);});
+    });
+  }catch(e){toast(e.message,false);}
 }
 
 function sett(){
