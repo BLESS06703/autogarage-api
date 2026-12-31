@@ -5,6 +5,27 @@ from rest_framework.response import Response
 from api.models import Customer, Vehicle, WorkOrder, InventoryItem, UserRole, MechanicProfile, GarageFile
 from api.views import get_user_garage
 
+
+
+def log_action(user, action, model_name='', description='', garage=None, object_id=None):
+    try:
+        from api.models import AuditLog
+        if garage is None:
+            garage = get_user_garage(user)
+        if garage is None:
+            return
+        AuditLog.objects.create(
+            garage=garage,
+            user=user,
+            action=action,
+            model_name=model_name,
+            object_id=object_id,
+            description=description
+        )
+    except Exception as e:
+        print("AUDIT LOG ERROR:", e)
+
+
 class CanManageStaff(BasePermission):
     """
     Only owners, admins and managers can create/list staff.
@@ -297,6 +318,7 @@ def add_staff(request):
             skills=skills, phone=phone, is_available=True
         )
     
+    log_action(request.user, 'create', 'UserRole', f'staff {username} role={role}', garage=garage, object_id=user.id)
     return Response({
         'message': f'{role.title()} created',
         'user_id': user.id,
@@ -385,6 +407,7 @@ def staff_detail(request, user_id):
                     prof.phone = request.data.get('phone', '')
                 prof.save()
 
+            log_action(request.user, 'update', 'UserRole', f'staff {u.username} role={new_role}', garage=garage, object_id=u.id)
             return Response({'message': 'Staff updated'})
 
         if request.method == 'DELETE':
@@ -397,6 +420,7 @@ def staff_detail(request, user_id):
             role_row.delete()
             if not other_roles:
                 u.delete()
+            log_action(request.user, 'delete', 'UserRole', f'staff {u.username}', garage=garage, object_id=u.id)
             return Response({'message': 'Staff removed'}, status=204)
 
     except Exception as e:
