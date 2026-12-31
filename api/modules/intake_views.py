@@ -388,6 +388,40 @@ def upload_file(request):
         return Response({'error': str(e)}, status=500)
 
 
+@api_view(['GET', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def file_detail(request, file_id):
+    """View / rename / delete a single GarageFile"""
+    try:
+        garage = get_user_garage(request.user)
+        if not garage:
+            return Response({'error': 'No garage'}, status=403)
+        try:
+            f = GarageFile.objects.get(id=file_id, garage=garage)
+        except GarageFile.DoesNotExist:
+            return Response({'error': 'File not found'}, status=404)
+
+        if request.method == 'GET':
+            return Response({
+                'id': f.id, 'filename': f.filename, 'file_type': f.file_type,
+                'size': f.size, 'url': f.url,
+                'uploaded_at': f.uploaded_at.strftime('%Y-%m-%d %H:%M'),
+                'uploaded_by': f.uploaded_by.username if f.uploaded_by else None
+            })
+        if request.method == 'PATCH':
+            new_name = (request.data.get('filename') or '').strip()
+            if not new_name:
+                return Response({'error': 'filename required'}, status=400)
+            f.filename = new_name
+            f.save()
+            return Response({'message': 'Renamed', 'filename': f.filename})
+        if request.method == 'DELETE':
+            f.delete()
+            return Response({'message': 'Deleted'}, status=204)
+    except Exception as e:
+        return Response({'error': str(e)}, status=500)
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def list_files(request):

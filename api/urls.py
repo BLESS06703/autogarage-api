@@ -51,6 +51,7 @@ urlpatterns = [
     path('users/', intake_views.list_users),
     path('upload-file/', intake_views.upload_file),
     path('files/', intake_views.list_files),
+    path('files/<int:file_id>/', intake_views.file_detail),
     path('orders/', intake_views.get_orders),
     path('checkout/', intake_views.checkout),
     path('remove-from-cart/', intake_views.remove_from_cart),
