@@ -171,6 +171,7 @@ tr.selected{background:rgba(59,130,246,.12)}
   <button class="nav-item" data-section="ai"><i class="fas fa-robot"></i>AI Diagnostics</button>
   <button class="nav-item" data-section="notifications"><i class="fas fa-bell"></i>Notifications</button>
   <div class="nav-section">System</div>
+  <button class="nav-item" data-section="users"><i class="fas fa-user-shield"></i>Users &amp; Staff</button>
   <button class="nav-item" data-section="settings"><i class="fas fa-gear"></i>Settings</button>
   <button class="nav-item" onclick="logout()" style="color:var(--red);margin-top:auto"><i class="fas fa-arrow-right-from-bracket"></i>Sign Out</button>
 </aside>
@@ -413,7 +414,7 @@ async function loadSection(s){
   curSection=s;
   document.querySelectorAll('.nav-item[data-section]').forEach(function(b){b.classList.toggle('active',b.dataset.section===s);});
   document.querySelectorAll('.bottom-nav button').forEach(function(b){b.classList.toggle('active',b.dataset.nav===s);});
-  var titles={dashboard:'Dashboard',customers:'Customers',vehicles:'Vehicles',appointments:'Appointments',workorders:'Work Orders',mechanics:'Mechanics',inventory:'Inventory',invoices:'Invoices',payments:'Payments',reports:'Reports',files:'Files',ai:'AI Diagnostics',notifications:'Notifications',settings:'Settings'};
+  var titles={dashboard:'Dashboard',customers:'Customers',vehicles:'Vehicles',appointments:'Appointments',workorders:'Work Orders',mechanics:'Mechanics',inventory:'Inventory',invoices:'Invoices',payments:'Payments',reports:'Reports',files:'Files',ai:'AI Diagnostics',notifications:'Notifications',settings:'Settings',users:'Users & Staff'};
   document.getElementById('topTitle').textContent=titles[s]||'Dashboard';
   document.getElementById('sidebar').classList.remove('open');
   var m=document.getElementById('main-content');
@@ -432,6 +433,7 @@ async function loadSection(s){
     else if(s==='files')await files();
     else if(s==='ai')await aid();
     else if(s==='notifications')await notif();
+    else if(s==='users')await staff();
     else if(s==='settings')sett();
   }catch(e){
     m.innerHTML='<div class="card"><div class="empty"><i class="fas fa-triangle-exclamation"></i>'+e.message+'</div></div>';
@@ -469,7 +471,7 @@ async function dash(){
 function listPage(title,cols,rows,emptyMsg){
   return '<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
     +'<div style="display:flex;gap:8px;margin-bottom:12px"><div class="search-wrap" style="flex:1;margin-bottom:0"><i class="fas fa-magnifying-glass"></i><input class="search-input" placeholder="Search '+title.toLowerCase()+'..." oninput="filterTable(this.value)"></div>'
-    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>',Payments:'<button class="btn btn-primary" onclick="openForm(\'payment\')"><i class="fas fa-plus"></i></button>',Appointments:'<button class="btn btn-primary" onclick="openForm(\'appointment\')"><i class="fas fa-plus"></i></button>',Invoices:'<button class="btn btn-primary" onclick="openForm(\'invoice\')"><i class="fas fa-plus"></i></button>',Files:'<button class="btn btn-primary" onclick="openUploadModal()"><i class="fas fa-upload"></i></button>'}[title]||'')+'</div>'
+    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>',Payments:'<button class="btn btn-primary" onclick="openForm(\'payment\')"><i class="fas fa-plus"></i></button>',Appointments:'<button class="btn btn-primary" onclick="openForm(\'appointment\')"><i class="fas fa-plus"></i></button>',Invoices:'<button class="btn btn-primary" onclick="openForm(\'invoice\')"><i class="fas fa-plus"></i></button>',Files:'<button class="btn btn-primary" onclick="openUploadModal()"><i class="fas fa-upload"></i></button>','Users & Staff':'<button class="btn btn-primary" onclick="openStaffModal()"><i class="fas fa-user-plus"></i></button>'}[title]||'')+'</div>'
     +'<div class="card" style="padding:0;overflow:hidden"><div class="table-wrapper"><table><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody id="tbody">'
     +(rows||'<tr><td colspan="'+cols.length+'"><div class="empty"><i class="fas fa-inbox"></i>'+emptyMsg+'</div></td></tr>')
     +'</tbody></table></div></div>';
@@ -637,6 +639,40 @@ async function rpt(){
       if(Object.keys(st).length)new Chart(document.getElementById('r2'),{type:'doughnut',data:{labels:Object.keys(st),datasets:[{data:Object.values(st),backgroundColor:['#3b82f6','#f59e0b','#22c55e','#ef4444','#8b5cf6']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#d9d9d9',padding:10}}}}});
     },300);
   }catch(e){m.innerHTML='<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'+'<div class="card"><div class="empty"><i class="fas fa-chart-simple"></i>No data yet</div></div>';}
+}
+
+async function staff(){
+  var list=L(await api('/users/'));
+  var rows=list.map(function(u){
+    var roleCls=u.role==='owner'?'tag-blue':u.role==='admin'?'tag-active':u.role==='manager'?'tag-pending':'tag-blue';
+    return '<tr><td><strong>'+(u.full_name||u.username)+'</strong><div style="font-size:11px;color:var(--text2)">'+u.username+'</div></td>'
+      +'<td><span class="tag '+roleCls+'">'+(u.role||'staff')+'</span></td>'
+      +'<td><span class="tag '+(u.is_active?'tag-active':'tag-red')+'">'+(u.is_active?'Active':'Inactive')+'</span></td>'
+      +'<td style="font-size:12px;color:var(--text2)">'+(u.date_joined||'—')+'</td></tr>';
+  }).join('');
+  document.getElementById('main-content').innerHTML=listPage('Users & Staff',['User','Role','Status','Joined'],rows,'No staff added yet');
+}
+
+function openStaffModal(){
+  var ov=document.createElement('div');ov.className='modal-overlay';
+  ov.innerHTML='<div class="modal"><div class="modal-title">Add Staff Member</div>'
+    +'<div class="form-group"><label>Full Name *</label><input id="sfName" placeholder="e.g. John Banda"></div>'
+    +'<div class="form-group"><label>Username *</label><input id="sfUser" placeholder="e.g. john"></div>'
+    +'<div class="form-group"><label>Password *</label><input id="sfPass" type="password" placeholder="Min 6 characters"></div>'
+    +'<div class="form-group"><label>Role *</label><select id="sfRole"><option value="mechanic">Mechanic</option><option value="receptionist">Receptionist</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div>'
+    +'<div class="form-group"><label>Skills / Specialty</label><input id="sfSkills" placeholder="e.g. Engine, Electrical"></div>'
+    +'<div class="form-group"><label>Phone</label><input id="sfPhone" inputmode="tel" placeholder="089..."></div>'
+    +'<div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="sfSave"><i class="fas fa-user-plus"></i>Create</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeModal();});
+  document.getElementById('sfSave').addEventListener('click',function(){
+    var fn=document.getElementById('sfName').value.trim(),un=document.getElementById('sfUser').value.trim(),pw=document.getElementById('sfPass').value.trim(),rl=document.getElementById('sfRole').value,sk=document.getElementById('sfSkills').value.trim(),ph=document.getElementById('sfPhone').value.trim();
+    if(!fn||!un||!pw){toast('Name, username and password required',false);return;}
+    var btn=this;btn.disabled=true;
+    api('/add-staff/','POST',{full_name:fn,username:un,password:pw,role:rl,skills:sk,phone:ph})
+      .then(function(){closeModal();toast('Staff created',true);goSection('users');})
+      .catch(function(e){btn.disabled=false;toast(e.message,false);});
+  });
 }
 
 function sett(){
