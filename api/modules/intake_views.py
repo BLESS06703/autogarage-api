@@ -1,3 +1,4 @@
+from django.http import FileResponse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, BasePermission
 from rest_framework.response import Response
@@ -418,6 +419,32 @@ def file_detail(request, file_id):
         if request.method == 'DELETE':
             f.delete()
             return Response({'message': 'Deleted'}, status=204)
+    except Exception as e:
+        return Response({'error': str(e)}, status=500)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def download_file(request, file_id):
+    """Stream a GarageFile download (works with DEBUG=False on Render)"""
+    try:
+        garage = get_user_garage(request.user)
+        if not garage:
+            return Response({'error': 'No garage'}, status=403)
+        try:
+            f = GarageFile.objects.get(id=file_id, garage=garage)
+        except GarageFile.DoesNotExist:
+            return Response({'error': 'File not found'}, status=404)
+
+        # Extract relative storage path from f.url
+        # f.url is like "https://.../media/uploads/12/abc.pdf" or "/media/uploads/..."
+        rel = f.url.split('/media/')[-1] if '/media/' in f.url else f.url.lstrip('/')
+        try:
+            file_handle = default_storage.open(rel, 'rb')
+        except Exception as e:
+            return Response({'error': f'File not available on server: {str(e)}'}, status=404)
+
+        return FileResponse(file_handle, as_attachment=False, filename=f.filename)
     except Exception as e:
         return Response({'error': str(e)}, status=500)
 
