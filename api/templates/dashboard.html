@@ -315,7 +315,7 @@ function openEditModal(type,id,item,fields){
     var val=item[key]!==undefined&&item[key]!==null?item[key]:'';
     if(key==='status'&&type==='workorder'){
       html+='<div class="form-group"><label>'+label+'</label><select id="ef_'+key+'">'
-        +['In Progress','Awaiting Parts','Ready (Pending Invoice)','Completed'].map(function(s){return '<option'+(val===s?' selected':'')+'>'+s+'</option>';}).join('')
+        +['In Progress','Awaiting Parts','Ready (Pending Invoice)','Completed','Cancelled'].map(function(s){return '<option'+(val===s?' selected':'')+'>'+s+'</option>';}).join('')
         +'</select></div>';
     }else if(key==='role'&&type==='staff'){
       html+='<div class="form-group"><label>'+label+'</label><select id="ef_'+key+'">'

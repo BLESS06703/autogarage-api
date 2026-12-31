@@ -36,7 +36,7 @@ class Vehicle(models.Model):
     def __str__(self): return f"{self.plate} - {self.make} {self.model_name}"
 
 class WorkOrder(models.Model):
-    STATUS = [('In Progress','In Progress'),('Awaiting Parts','Awaiting Parts'),('Ready (Pending Invoice)','Ready (Pending Invoice)'),('Completed','Completed')]
+    STATUS = [('In Progress','In Progress'),('Awaiting Parts','Awaiting Parts'),('Ready (Pending Invoice)','Ready (Pending Invoice)'),('Completed','Completed'),('Cancelled','Cancelled')]
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='work_orders')
     garage = models.ForeignKey(Garage, on_delete=models.CASCADE)
     mechanic = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
