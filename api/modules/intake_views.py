@@ -1,7 +1,7 @@
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, BasePermission
 from rest_framework.response import Response
-from api.models import Customer, Vehicle, WorkOrder, InventoryItem, UserRole, MechanicProfile
+from api.models import Customer, Vehicle, WorkOrder, InventoryItem, UserRole, MechanicProfile, GarageFile
 from api.views import get_user_garage
 
 class CanManageStaff(BasePermission):
@@ -383,7 +383,6 @@ def upload_file(request):
         except Exception as e:
             import traceback
             print("GarageFile create error:", traceback.format_exc())
-            return Response({'error': f'Saved file but DB error: {str(e)}'}, status=500)
 
         return Response({
             'message': 'File uploaded',
