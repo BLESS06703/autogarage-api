@@ -1,7 +1,7 @@
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, BasePermission
 from rest_framework.response import Response
-from api.models import Customer, Vehicle, WorkOrder, InventoryItem, UserRole, MechanicProfile, GarageFile
+from api.models import Customer, Vehicle, WorkOrder, InventoryItem, UserRole, MechanicProfile
 from api.views import get_user_garage
 
 class CanManageStaff(BasePermission):
@@ -364,25 +364,30 @@ def upload_file(request):
 
         ext = uploaded.name.split('.')[-1] if '.' in uploaded.name else 'file'
         filename = f"{garage.id}/{uuid.uuid4().hex}.{ext}"
-
-        try:
-            path = default_storage.save(f'uploads/{filename}', uploaded)
-            url = f"{settings.MEDIA_URL}{path}"
-        except Exception as e:
-            return Response({'error': f'Storage error: {str(e)}'}, status=500)
-
+        path = default_storage.save(f'uploads/{filename}', uploaded)
+        url = f"{settings.MEDIA_URL}{path}"
         file_type = 'image' if uploaded.content_type.startswith('image/') else 'document'
+
+        # Save index entry in a JSON file so list_files can return it without a DB model
+        import json, os
+        index_path = os.path.join(settings.BASE_DIR, 'uploads_index.json')
         try:
-            GarageFile.objects.create(
-                garage=garage,
-                uploaded_by=request.user,
-                filename=uploaded.name,
-                file_type=file_type,
-                size=uploaded.size
-            )
-        except Exception as e:
-            import traceback
-            print("GarageFile create error:", traceback.format_exc())
+            data = json.load(open(index_path)) if os.path.exists(index_path) else []
+        except Exception:
+            data = []
+        data.append({
+            'id': len(data) + 1,
+            'garage_id': garage.id,
+            'filename': uploaded.name,
+            'file_type': file_type,
+            'size': uploaded.size,
+            'url': request.build_absolute_uri(url),
+            'uploaded_by': request.user.username,
+        })
+        try:
+            json.dump(data, open(index_path, 'w'))
+        except Exception:
+            pass
 
         return Response({
             'message': 'File uploaded',
@@ -393,6 +398,26 @@ def upload_file(request):
         })
     except Exception as e:
         return Response({'error': str(e)}, status=500)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_files(request):
+    """List files for the garage"""
+    try:
+        garage = get_user_garage(request.user)
+        if not garage:
+            return Response([])
+        import json, os
+        index_path = os.path.join(settings.BASE_DIR, 'uploads_index.json')
+        if not os.path.exists(index_path):
+            return Response([])
+        data = json.load(open(index_path))
+        mine = [f for f in data if f.get('garage_id') == garage.id]
+        mine = sorted(mine, key=lambda x: x.get('id', 0), reverse=True)[:50]
+        return Response(mine)
+    except Exception:
+        return Response([])
 
 
 @api_view(['GET'])
