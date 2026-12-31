@@ -49,6 +49,7 @@ urlpatterns = [
     path('scan-vehicle/', intake_views.scan_vehicle),
     path('add-staff/', intake_views.add_staff),
     path('users/', intake_views.list_users),
+    path('users/<int:user_id>/', intake_views.staff_detail),
     path('upload-file/', intake_views.upload_file),
     path('files/', intake_views.list_files),
     path('files/<int:file_id>/', intake_views.file_detail),

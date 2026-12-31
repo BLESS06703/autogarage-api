@@ -325,6 +325,84 @@ def list_users(request):
         })
     return Response(users)
 
+@api_view(['GET', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def staff_detail(request, user_id):
+    """Get / update / remove a staff member in the current garage"""
+    try:
+        garage = get_user_garage(request.user)
+        if not garage:
+            return Response({'error': 'No garage'}, status=403)
+
+        try:
+            role_row = UserRole.objects.select_related('user').get(user_id=user_id, garage=garage)
+        except UserRole.DoesNotExist:
+            return Response({'error': 'Staff not found'}, status=404)
+
+        u = role_row.user
+
+        if request.method == 'GET':
+            return Response({
+                'id': u.id,
+                'username': u.username,
+                'full_name': u.get_full_name() or u.username,
+                'role': role_row.role,
+                'is_active': u.is_active,
+                'date_joined': u.date_joined.strftime('%Y-%m-%d'),
+                'phone': getattr(getattr(u, 'mechanic_profile', None), 'phone', '') or '',
+                'skills': getattr(getattr(u, 'mechanic_profile', None), 'skills', '') or '',
+            })
+
+        if request.method == 'PATCH':
+            # Prevent removing the last owner
+            new_role = (request.data.get('role') or role_row.role).strip()
+            allowed_roles = {'owner', 'admin', 'manager', 'mechanic', 'receptionist'}
+            if new_role not in allowed_roles:
+                return Response({'error': 'Invalid role'}, status=400)
+
+            if role_row.role == 'owner' and new_role != 'owner':
+                owner_count = UserRole.objects.filter(garage=garage, role='owner').count()
+                if owner_count <= 1:
+                    return Response({'error': 'Cannot change the last owner'}, status=400)
+
+            full_name = request.data.get('full_name')
+            if full_name is not None:
+                parts = full_name.strip().split(' ', 1)
+                u.first_name = parts[0] if parts else ''
+                u.last_name = parts[1] if len(parts) > 1 else ''
+            if 'is_active' in request.data:
+                u.is_active = bool(request.data.get('is_active'))
+            u.save()
+
+            role_row.role = new_role
+            role_row.save()
+
+            prof = getattr(u, 'mechanic_profile', None)
+            if prof:
+                if 'skills' in request.data:
+                    prof.skills = request.data.get('skills', '')
+                if 'phone' in request.data:
+                    prof.phone = request.data.get('phone', '')
+                prof.save()
+
+            return Response({'message': 'Staff updated'})
+
+        if request.method == 'DELETE':
+            if role_row.role == 'owner':
+                owner_count = UserRole.objects.filter(garage=garage, role='owner').count()
+                if owner_count <= 1:
+                    return Response({'error': 'Cannot delete the last owner'}, status=400)
+            # Remove role + profile but keep the auth user if they belong to other garages
+            other_roles = UserRole.objects.filter(user=u).exclude(id=role_row.id).exists()
+            role_row.delete()
+            if not other_roles:
+                u.delete()
+            return Response({'message': 'Staff removed'}, status=204)
+
+    except Exception as e:
+        return Response({'error': str(e)}, status=500)
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def scan_vehicle(request):
