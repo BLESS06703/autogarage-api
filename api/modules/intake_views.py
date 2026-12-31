@@ -381,8 +381,9 @@ def upload_file(request):
                 size=uploaded.size
             )
         except Exception as e:
-            # still return upload success even if metadata row fails
-            pass
+            import traceback
+            print("GarageFile create error:", traceback.format_exc())
+            return Response({'error': f'Saved file but DB error: {str(e)}'}, status=500)
 
         return Response({
             'message': 'File uploaded',
