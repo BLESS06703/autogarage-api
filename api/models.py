@@ -285,3 +285,16 @@ class Order(models.Model):
     payment_method = models.CharField(max_length=50, default='Cash')
     payment_status = models.CharField(max_length=20, default='pending', choices=[('pending','Pending'),('paid','Paid'),('cancelled','Cancelled')])
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class GarageFile(models.Model):
+    garage = models.ForeignKey(Garage, on_delete=models.CASCADE)
+    uploaded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    filename = models.CharField(max_length=255)
+    file_type = models.CharField(max_length=20, default='document')
+    size = models.IntegerField(default=0)
+    url = models.URLField(blank=True, default='')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.filename} ({self.garage_id})"
