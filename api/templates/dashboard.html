@@ -454,7 +454,7 @@ async function dash(){
 function listPage(title,cols,rows,emptyMsg){
   return '<div class="page-header" style="justify-content:flex-end;margin-bottom:12px"><button class="back-btn" onclick="goSection(\'dashboard\')"><i class="fas fa-arrow-left"></i>Dashboard</button></div>'
     +'<div style="display:flex;gap:8px;margin-bottom:12px"><div class="search-wrap" style="flex:1;margin-bottom:0"><i class="fas fa-magnifying-glass"></i><input class="search-input" placeholder="Search '+title.toLowerCase()+'..." oninput="filterTable(this.value)"></div>'
-    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>',Payments:'<button class="btn btn-primary" onclick="openForm(\'payment\')"><i class="fas fa-plus"></i></button>',Appointments:'<button class="btn btn-primary" onclick="openForm(\'appointment\')"><i class="fas fa-plus"></i></button>',Invoices:'<button class="btn btn-primary" onclick="openForm(\'invoice\')"><i class="fas fa-plus"></i></button>'}[title]||'')+'</div>'
+    +({Customers:'<button class="btn btn-primary" onclick="openForm(\'customer\')"><i class="fas fa-plus"></i></button>',Vehicles:'<button class="btn btn-primary" onclick="openForm(\'vehicle\')"><i class="fas fa-plus"></i></button>','Work Orders':'<button class="btn btn-primary" onclick="openForm(\'workorder\')"><i class="fas fa-plus"></i></button>',Inventory:'<button class="btn btn-primary" onclick="openForm(\'inventory\')"><i class="fas fa-plus"></i></button>',Payments:'<button class="btn btn-primary" onclick="openForm(\'payment\')"><i class="fas fa-plus"></i></button>',Appointments:'<button class="btn btn-primary" onclick="openForm(\'appointment\')"><i class="fas fa-plus"></i></button>',Invoices:'<button class="btn btn-primary" onclick="openForm(\'invoice\')"><i class="fas fa-plus"></i></button>',Files:'<button class="btn btn-primary" onclick="openUploadModal()"><i class="fas fa-upload"></i></button>'}[title]||'')+'</div>'
     +'<div class="card" style="padding:0;overflow:hidden"><div class="table-wrapper"><table><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody id="tbody">'
     +(rows||'<tr><td colspan="'+cols.length+'"><div class="empty"><i class="fas fa-inbox"></i>'+emptyMsg+'</div></td></tr>')
     +'</tbody></table></div></div>';
@@ -526,10 +526,35 @@ async function pay(){
   document.getElementById('main-content').innerHTML=listPage('Payments',['Ref','Amount','Method'],rows,'No payments yet');
 }
 
+function openUploadModal(){
+  var ov=document.createElement('div');ov.className='modal-overlay';
+  ov.innerHTML='<div class="modal"><div class="modal-title">Upload File</div>'
+    +'<div class="form-group"><label>Choose File (JPEG, PNG, WebP, PDF · max 10MB)</label><input id="upFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>'
+    +'<div class="form-actions"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="upBtn"><i class="fas fa-upload"></i>Upload</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeModal();});
+  document.getElementById('upBtn').addEventListener('click',function(){
+    var f=document.getElementById('upFile').files[0];
+    if(!f){toast('Choose a file first',false);return;}
+    var btn=this;btn.disabled=true;btn.innerHTML='<div class="spinner" style="width:14px;height:14px;margin:0;border-width:2px"></div> Uploading...';
+    var fd=new FormData();fd.append('file',f);
+    fetch(API+'/upload-file/',{method:'POST',headers:{'Authorization':'Bearer '+token},body:fd})
+      .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||('Upload failed '+r.status));return d;});})
+      .then(function(){closeModal();toast('File uploaded',true);goSection('files');})
+      .catch(function(e){btn.disabled=false;btn.innerHTML='<i class="fas fa-upload"></i>Upload';toast(e.message,false);});
+  });
+}
+
 async function files(){
   var list=L(await api('/files/'));
-  var rows=list.map(function(f){return '<tr><td><strong>'+(f.name||f.filename||'File')+'</strong></td><td>'+(f.size||'—')+'</td><td><a href="'+(f.file||f.url||'#')+'" target="_blank" class="btn btn-outline" style="padding:5px 10px;font-size:11px">Open</a></td></tr>';}).join('');
-  document.getElementById('main-content').innerHTML=listPage('Files',['Name','Size','Action'],rows,'No files uploaded');
+  function fmtSize(b){b=parseInt(b)||0;if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB';}
+  var rows=list.map(function(f){
+    return '<tr><td><strong>'+(f.filename||'File')+'</strong><div style="font-size:11px;color:var(--text2)">'+(f.uploaded_at||'')+'</div></td>'
+      +'<td>'+fmtSize(f.size)+'</td>'
+      +'<td><span class="tag '+(f.file_type==='image'?'tag-blue':'tag-pending')+'">'+(f.file_type||'file')+'</span></td>'
+      +'<td style="font-size:11px;color:var(--text2)">'+(f.uploaded_by||'—')+'</td></tr>';
+  }).join('');
+  document.getElementById('main-content').innerHTML=listPage('Files',['File','Size','Type','By'],rows,'No files uploaded yet');
 }
 
 async function aid(){
