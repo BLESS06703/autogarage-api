@@ -62,6 +62,9 @@ class PaymentSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source='customer.full_name', read_only=True)
+    customer_phone = serializers.CharField(source='customer.phone', read_only=True)
+
     class Meta:
         model = Appointment
         fields = '__all__'
