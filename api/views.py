@@ -5,6 +5,26 @@ from .serializers import *
 import datetime
 
 # ==================== BASE PERMISSION ====================
+
+class FinanceWriteGuard(BasePermission):
+    """Allow read for all garage members, block write for mechanics."""
+    def has_permission(self, request, view):
+        if request.method in ('GET', 'HEAD', 'OPTIONS'):
+            return True
+        if not request.user.is_authenticated:
+            return False
+        if request.user.is_superuser:
+            return True
+        garage = get_user_garage(request.user)
+        if not garage:
+            return False
+        try:
+            role = UserRole.objects.get(user=request.user, garage=garage).role
+        except UserRole.DoesNotExist:
+            return False
+        return role in ('owner', 'admin', 'manager', 'receptionist')
+
+
 class IsGarageMember(permissions.BasePermission):
     """Only allow access to data belonging to user's garage"""
     def has_permission(self, request, view):
