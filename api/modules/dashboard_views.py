@@ -22,7 +22,7 @@ def dashboard(request):
     return Response({
         'total_customers': customers.count(),
         'total_vehicles': vehicles.count(),
-        'active_jobs': work_orders.filter(status__in=['In Progress', 'Awaiting Parts']).count(),
+        'active_jobs': work_orders.filter(status__in=['In Progress', 'Awaiting Parts', 'Ready (Pending Invoice)']).count(),
         'completed_today': work_orders.filter(status='Completed').count(),
         'total_revenue': sum(float(p.amount) for p in payments),
         'low_stock': inventory.filter(quantity__lt=models.F('min_threshold')).count(),
