@@ -133,7 +133,7 @@ tr.selected{background:rgba(59,130,246,.12)}
 .bottom-nav button i{font-size:17px}
 .bottom-nav button.active{color:var(--accent2)}
 
-@media(max-width:900px){ .main{overflow-y:auto;-webkit-overflow-scrolling:touch} body{overflow-y:auto}
+@media(max-width:900px){ .table-wrapper table td{white-space:normal} .table-wrapper table th{white-space:normal} .main{overflow-y:auto;-webkit-overflow-scrolling:touch} body{overflow-y:auto}
   .sidebar{transform:translateX(-100%)}
   .sidebar.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.7)}
   .main{margin-left:0;padding:14px 12px 88px}
@@ -656,8 +656,8 @@ async function audit(){
     return '<tr><td><strong>'+(l.user_name||l.username||'system')+'</strong></td>'
       +'<td>'+badge(l.action)+'</td>'
       +'<td>'+(l.model_name||'—')+'</td>'
-      +'<td style="white-space:normal;max-width:240px;font-size:12px;color:var(--text2)">'+(l.description||'')+'</td>'
-      +'<td style="font-size:11px;color:var(--text2)">'+(l.created_at?l.created_at.replace('T',' ').slice(0,16):'—')+'</td></tr>';
+      +'<td style="white-space:normal;max-width:150px;font-size:12px;color:var(--text2)">'+(l.description||'')+'</td>'
+      +'<td style="font-size:11px;color:var(--text2);white-space:normal">'+(l.created_at?l.created_at.replace('T',' ').slice(5,16):'—')+'</td></tr>';
   }).join('');
   document.getElementById('main-content').innerHTML=listPage('Audit Logs',['User','Action','Model','Details','Time'],rows,'No audit logs yet');
 }
