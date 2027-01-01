@@ -33,9 +33,11 @@ from django.shortcuts import render
 def dashboard_page(request):
     from django.http import HttpResponse
     from django.template.loader import render_to_string
-    html = render_to_string("diag.html")
+    html = render_to_string("dashboard.html")
     resp = HttpResponse(html, content_type="text/html; charset=utf-8")
     resp["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp["Pragma"] = "no-cache"
+    resp["Expires"] = "0"
     return resp
 
 
