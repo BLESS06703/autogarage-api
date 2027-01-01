@@ -251,18 +251,19 @@ async function api(p,m,body){
   var opts={method:m,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}};
   if(body)opts.body=JSON.stringify(body);
   var res=await fetch(API+p,opts);
-  if(res.status===401){logout();return;}
+  if(res.status===401){
+    localStorage.removeItem('token'); localStorage.removeItem('user');
+    document.getElementById('main-content').innerHTML='<div class="card" style="max-width:400px;margin:60px auto;text-align:center"><div class="empty"><i class="fas fa-lock"></i><p style="margin-bottom:12px">Session expired or not signed in.</p><a href="/api/auth/login-page/" class="btn btn-primary">Sign In Again</a></div></div>';
+    throw new Error('401 Unauthorized — please sign in again');
+  }
   var data=null;try{data=await res.json();}catch(e){}
   if(!res.ok){
     var msg=(data&&(data.error||data.detail));
     if(!msg&&data&&typeof data==='object'){
       var k=Object.keys(data)[0];
-      if(k){
-        var v=data[k];
-        msg=k+': '+(Array.isArray(v)?v.join(', '):v);
-      }
+      if(k){var v=data[k];msg=k+': '+(Array.isArray(v)?v.join(', '):v);}
     }
-    if(!msg)msg='Request failed ('+res.status+')';
+    if(!msg)msg='Request failed ('+res.status+') at '+m+' '+p;
     throw new Error(msg);
   }
   return data;
@@ -453,7 +454,7 @@ async function loadSection(s){
     else if(s==='audit')await audit();
     else if(s==='settings')sett();
   }catch(e){
-    m.innerHTML='<div class="card"><div class="empty"><i class="fas fa-triangle-exclamation"></i>'+e.message+'</div></div>';
+    m.innerHTML='<div class="card"><div class="empty"><i class="fas fa-triangle-exclamation"></i><p style="margin:10px 0">'+e.message+'</p><button class="btn btn-primary" onclick="loadSection(\''+(s||'dashboard')+'\')">Retry</button></div></div>';
   }
 }
 
