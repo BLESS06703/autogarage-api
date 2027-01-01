@@ -147,7 +147,6 @@ tr.selected{background:rgba(59,130,246,.12)}
 </style>
 </head>
 <body>
-<div id="debugBox" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#111;color:#0f0;font:11px monospace;padding:4px 8px;white-space:pre-wrap"></div>
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand"><i class="fas fa-car-side"></i>AutoGarage Pro</div>
   <button class="nav-item active" data-section="dashboard"><i class="fas fa-gauge-high"></i>Dashboard</button>
@@ -806,15 +805,7 @@ document.addEventListener('visibilitychange',function(){
   if(!document.hidden&&token){silentRefresh();}
 });
 
-function dbg(msg){var el=document.getElementById('debugBox');if(el)el.textContent=msg;}
-dbg('token='+(token?'yes':'NO')+' user='+(localStorage.getItem('user')?'yes':'NO'));
-
-if(token){
-  dbg('token=yes, loading dashboard...');
-  loadSection('dashboard').then(function(){dbg('loaded ok');}).catch(function(e){dbg('LOAD ERROR: '+e.message);});
-} else {
-  dbg('NO TOKEN — please log in at /api/auth/login-page/');
-}
+if(token) loadSection('dashboard');
 document.addEventListener('focusin',function(e){
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')){
     setTimeout(function(){try{e.target.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){}} ,250);
