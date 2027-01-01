@@ -31,7 +31,23 @@ def dashboard(request):
 from django.shortcuts import render
 
 def dashboard_page(request):
-    return render(request, 'dashboard.html')
+    from django.http import HttpResponse
+    resp_html = render(request, 'dashboard.html').content.decode('utf-8')
+    inject = (
+        '<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">\n'
+        '<meta http-equiv="Pragma" content="no-cache">\n'
+        '<script>\n'
+        'if ("caches" in window) { caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); }); }\n'
+        'if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }); }\n'
+        '</script>\n'
+        '</head>'
+    )
+    resp_html = resp_html.replace('</head>', inject, 1)
+    resp = HttpResponse(resp_html, content_type='text/html; charset=utf-8')
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    resp['Pragma'] = 'no-cache'
+    resp['Expires'] = '0'
+    return resp
 
 def offline_page(request):
     return render(request, 'offline.html')
