@@ -54,6 +54,7 @@ class InventoryItem(models.Model):
     min_threshold = models.IntegerField(default=5)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     image = models.ImageField(upload_to='inventory/', blank=True, null=True)
+    image_url = models.CharField(max_length=500, blank=True, default='')
 
 class Payment(models.Model):
     work_order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE)
