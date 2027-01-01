@@ -250,7 +250,20 @@ async function api(p,m,body){
   m=m||'GET';
   var opts={method:m,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}};
   if(body)opts.body=JSON.stringify(body);
-  var res=await fetch(API+p,opts);
+  var ctrl=new AbortController();
+  var to=setTimeout(function(){ctrl.abort();},60000);
+  opts.signal=ctrl.signal;
+  var res;
+  try{
+    res=await fetch(API+p,opts);
+  }catch(err){
+    clearTimeout(to);
+    if(err && err.name==='AbortError'){
+      throw new Error('Request timed out. The server may be waking up — tap Retry.');
+    }
+    throw new Error('Network error: '+(err&&err.message?err.message:'failed to fetch'));
+  }
+  clearTimeout(to);
   if(res.status===401){
     localStorage.removeItem('token'); localStorage.removeItem('user');
     document.getElementById('main-content').innerHTML='<div class="card" style="max-width:400px;margin:60px auto;text-align:center"><div class="empty"><i class="fas fa-lock"></i><p style="margin-bottom:12px">Session expired or not signed in.</p><a href="/api/auth/login-page/" class="btn btn-primary">Sign In Again</a></div></div>';
