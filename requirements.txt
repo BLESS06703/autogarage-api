@@ -8,3 +8,4 @@ psycopg2-binary
 qrcode
 Pillow
 tzdata
+google-auth==2.36.0

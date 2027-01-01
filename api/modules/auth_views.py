@@ -63,3 +63,53 @@ def login_page(request):
 
 def register_page(request):
     return render(request, 'register.html')
+
+
+import os
+def google_login(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST only'}, status=405)
+    try:
+        data = json.loads(request.body)
+    except Exception:
+        data = request.POST.dict()
+
+    id_token = data.get('id_token', '').strip()
+    if not id_token:
+        return JsonResponse({'error': 'id_token required'}, status=400)
+
+    client_id = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '')
+    try:
+        from google.oauth2 import id_token as google_id_token
+        from google.auth.transport import requests as google_requests
+        info = google_id_token.verify_oauth2_token(id_token, google_requests.Request(), client_id)
+    except Exception as e:
+        return JsonResponse({'error': f'Invalid Google token: {e}'}, status=401)
+
+    email = info.get('email', '')
+    name = info.get('name', '') or email.split('@')[0]
+    if not email:
+        return JsonResponse({'error': 'Google token has no email'}, status=400)
+
+    from django.contrib.auth.models import User
+    from api.models import Garage, UserRole
+    username = email.split('@')[0]
+    user = User.objects.filter(email=email).first() or User.objects.filter(username=username).first()
+    created = False
+    if not user:
+        user = User.objects.create_user(username=username, email=email)
+        user.set_unusable_password()
+        user.save()
+        garage = Garage.objects.create(name=f"{name}'s Garage", owner=user)
+        UserRole.objects.create(user=user, role='owner', garage=garage)
+        created = True
+    role = UserRole.objects.filter(user=user).first()
+    refresh = RefreshToken.for_user(user)
+    return JsonResponse({
+        'access': str(refresh.access_token),
+        'username': user.username,
+        'role': role.role if role else 'owner',
+        'garage_id': role.garage.id if role and role.garage else None,
+        'garage_name': role.garage.name if role and role.garage else None,
+        'created': created,
+    })

@@ -26,6 +26,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('auth/register/', auth_views.register),
     path('auth/login/', auth_views.login),
+    path('auth/google/', auth_views.google_login),
     path('auth/login-page/', auth_views.login_page),
     path('auth/register-page/', auth_views.register_page),
     path('dashboard/', dashboard_views.dashboard),
