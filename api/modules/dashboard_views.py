@@ -32,22 +32,44 @@ from django.shortcuts import render
 
 def dashboard_page(request):
     from django.http import HttpResponse
-    resp_html = render(request, 'dashboard.html').content.decode('utf-8')
-    inject = (
-        '<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">\n'
-        '<meta http-equiv="Pragma" content="no-cache">\n'
-        '<script>\n'
-        'if ("caches" in window) { caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); }); }\n'
-        'if ("serviceWorker" in navigator) { navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }); }\n'
-        '</script>\n'
-        '</head>'
-    )
-    resp_html = resp_html.replace('</head>', inject, 1)
-    resp = HttpResponse(resp_html, content_type='text/html; charset=utf-8')
-    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-    resp['Pragma'] = 'no-cache'
-    resp['Expires'] = '0'
+    html = """<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoGarage Pro – Diagnostic</title></head>
+<body style="background:#0d0d0d;color:#fff;font-family:sans-serif;padding:24px">
+  <h2 style="color:#ff6f00">Dashboard diagnostic page</h2>
+  <p>If you can read this, the browser is not caching the old page.</p>
+  <p>token: <span id="tok">…</span></p>
+  <p>user: <span id="usr">…</span></p>
+  <p>api: <span id="api">…</span></p>
+  <button onclick="testApi()" style="padding:10px 16px;background:#ff6f00;color:#fff;border:none;border-radius:8px">Test /api/dashboard/</button>
+  <pre id="out" style="margin-top:16px;color:#0f0;font-size:12px"></pre>
+  <script>
+    document.getElementById('tok').textContent = localStorage.getItem('token') ? 'present' : 'MISSING';
+    try { document.getElementById('usr').textContent = localStorage.getItem('user') || 'MISSING'; } catch(e) {}
+    document.getElementById('api').textContent = 'https://autogarage-api-wwj4.onrender.com/api';
+    async function testApi(){
+      var t = localStorage.getItem('token') || '';
+      try {
+        var r = await fetch('https://autogarage-api-wwj4.onrender.com/api/dashboard/', {
+          headers: { 'Authorization': 'Bearer ' + t }
+        });
+        var txt = await r.text();
+        document.getElementById('out').textContent = 'STATUS ' + r.status + '
+' + txt;
+      } catch(e) {
+        document.getElementById('out').textContent = 'ERROR: ' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>"""
+    resp = HttpResponse(html, content_type="text/html; charset=utf-8")
+    resp["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp["Pragma"] = "no-cache"
+    resp["Expires"] = "0"
     return resp
+
 
 def offline_page(request):
     return render(request, 'offline.html')
